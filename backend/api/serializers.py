@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import FundoImobiliario
-from .services import buscar_cotacao
+from .services import YahooFinanceService
 
 
 class FundoImobiliarioSerializer(serializers.ModelSerializer):
@@ -17,8 +17,9 @@ class FundoImobiliarioSerializer(serializers.ModelSerializer):
             "vacancia_fisica",
             "quantidade_ativos",
             "preco_mercado",
+            "ativo",
         ]  # define os campos que serão serializados.
 
     def get_preco_mercado(self, obj):
-        dados = buscar_cotacao(obj.codigo)
+        dados = YahooFinanceService().buscar_cotacao(obj.codigo)
         return dados.get("regularMarketPrice") if dados else None

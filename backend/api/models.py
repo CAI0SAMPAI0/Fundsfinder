@@ -30,3 +30,7 @@ class FundoImobiliario(models.Model):
         decimal_places=2, max_digits=5, null=False, blank=False
     )
     quantidade_ativos = models.IntegerField(null=False, blank=False, default=0)
+    ativo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["codigo", "id"]
