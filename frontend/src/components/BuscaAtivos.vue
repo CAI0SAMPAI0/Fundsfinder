@@ -10,7 +10,7 @@ const tipo = ref('');
 const paginaAtual = ref(1);
 const totalPaginas = ref(1);
 const totalAtivos = ref(0);
-const ITENS_POR_PAGINA = 18;
+const ITENS_POR_PAGINA = 12;
 
 // 2. Estados da listagem/busca (GET /api/v1/ativos/)
 const resultados = ref<AtivoBusca[]>([]);

@@ -9,34 +9,6 @@ from rest_framework.response import Response
 from .services import CatalogoB3Service, YahooFinanceService
 
 
-class FundoImobiliarioViewSet(viewsets.ModelViewSet):
-    # queryset: configura o queryset base para ser utilizado pela API. Ele é utilizado na ação de listar, por exemplo.
-    queryset = FundoImobiliario.objects.all()
-    serializer_class = FundoImobiliarioSerializer  # configura os dados a serem enviados e utilizados pela API.
-    permission_classes = [AllowAny]  # momentaneamente para testes permissions.IsAuthenticated configura as permissões para a API.
-    filter_backends = [
-        DjangoFilterBackend,
-        SearchFilter,
-        OrderingFilter,
-    ]  # configura os filtros para a API.
-    ordering_fields = [
-        "codigo"
-        "dividend_yield_medio_12m",
-        "setor",
-        "vacancia_financeira",
-        "vacancia_fisica",
-        "quantidade_ativos",
-    ]  # ordena os resultados da API.
-    filterset_fields = ["codigo", "setor", "ativo"]
-    search_fields = ["codigo", "setor"]
-    
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        if "ativo" not in self.request.query_params:
-            queryset = queryset.filter(ativo=True)
-        return queryset
-    
-
 class BuscarAtivosView(APIView):
     permission_classes = [AllowAny]
 
