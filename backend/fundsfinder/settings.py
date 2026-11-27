@@ -16,7 +16,7 @@ import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv()
+load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -58,10 +58,16 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-raw_origins = os.getenv("CORS_ALLOWED_ORIGINS") or ""
+raw_origins = (
+    os.getenv("CORS_ALLOWED_ORIGINS")
+    or os.getenv("CORS_ALLOWED_HOSTS")
+    or ""
+)
 
 CORS_ALLOWED_ORIGINS = [
-    origin.strip() for origin in raw_origins.split(",") if origin.strip()
+    origin.strip().strip('"').strip("'").rstrip("/")
+    for origin in raw_origins.split(",")
+    if origin.strip().strip('"').strip("'").rstrip("/")
 ]
 
 REST_FRAMEWORK = {
