@@ -12,5 +12,5 @@ python manage.py collectstatic --no-input
 python manage.py migrate
 
 # Carrega os fundos iniciais
-python manage.py loaddata fundos_fixtures.json
+#python manage.py loaddata fundos_fixtures.json
 
