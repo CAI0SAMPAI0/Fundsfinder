@@ -58,9 +58,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+raw_origins = os.getenv("CORS_ALLOWED_ORIGINS")
+
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    origin.strip() for origin in raw_origins.split(",") if origin.strip()
 ]
 
 REST_FRAMEWORK = {
