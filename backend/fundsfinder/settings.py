@@ -58,7 +58,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-raw_origins = os.getenv("CORS_ALLOWED_ORIGINS")
+raw_origins = os.getenv("CORS_ALLOWED_ORIGINS") or ""
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip() for origin in raw_origins.split(",") if origin.strip()
