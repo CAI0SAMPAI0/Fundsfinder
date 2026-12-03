@@ -58,6 +58,9 @@ class CotacaoView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        ticker_normalizado = YahooFinanceService.normalizar_ticker(ticker)
+        ticker_b3 = ticker_normalizado.removesuffix(".SA")
+
         preco = dados.get("regularMarketPrice")
         fechamento_anterior = dados.get("chartPreviousClose")
         variacao_percentual = None
@@ -66,15 +69,18 @@ class CotacaoView(APIView):
                 ((preco - fechamento_anterior) / fechamento_anterior) * 100, 2
             )
 
-        return Response({
-            "ticker": YahooFinanceService.normalizar_ticker(ticker),
-            "nome": dados.get("longName") or dados.get("shortName"),
-            "moeda": dados.get("currency"),
-            "preco": preco,
-            "fechamento_anterior": fechamento_anterior,
-            "variacao_percentual": variacao_percentual,
-            "minima_dia": dados.get("regularMarketDayLow"),
-            "maxima_dia": dados.get("regularMarketDayHigh"),
-            "volume": dados.get("regularMarketVolume"),
-            "atualizado_em": dados.get("regularMarketTime"),
-        })
+        return Response(
+            {
+                "ticker": YahooFinanceService.normalizar_ticker(ticker),
+                "nome": dados.get("longName") or dados.get("shortName"),
+                "moeda": dados.get("currency"),
+                "preco": preco,
+                "fechamento_anterior": fechamento_anterior,
+                "variacao_percentual": variacao_percentual,
+                "minima_dia": dados.get("regularMarketDayLow"),
+                "maxima_dia": dados.get("regularMarketDayHigh"),
+                "volume": dados.get("regularMarketVolume"),
+                "atualizado_em": dados.get("regularMarketTime"),
+                "logo": CatalogoB3Service().logo_do_ticker(ticker_b3),
+            }
+        )

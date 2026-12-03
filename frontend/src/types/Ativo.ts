@@ -10,7 +10,6 @@ export type TipoAtivo =
   | 'reit'
   | 'cripto';
 
-// Cada item dentro de {"ativos": [...]} do BuscarAtivosView
 export interface AtivoBusca {
   ticker: string;
   symbol: string;
@@ -22,7 +21,6 @@ export interface AtivoBusca {
   logo?: string | null;
 }
 
-// Resposta paginada do GET /api/v1/ativos/
 export interface AtivosPaginados {
   total: number;
   page: number;
@@ -31,7 +29,6 @@ export interface AtivosPaginados {
   ativos: AtivoBusca[];
 }
 
-// O objeto retornado pelo CotacaoView
 export interface Cotacao {
   ticker: string;
   nome: string | null;
@@ -43,4 +40,5 @@ export interface Cotacao {
   maxima_dia: number | null;
   volume: number | null;
   atualizado_em: number | null;
+  logo?: string | null;
 }

@@ -57,10 +57,10 @@ const carregarAtivos = async (pagina = 1) => {
       pagina,
       ITENS_POR_PAGINA,
     );
-    resultados.value = resposta.ativos;
-    paginaAtual.value = resposta.page;
-    totalPaginas.value = resposta.total_pages;
-    totalAtivos.value = resposta.total;
+    resultados.value = resposta?.ativos || [];
+    paginaAtual.value = resposta?.page || 1;
+    totalPaginas.value = resposta?.total_pages || 1;
+    totalAtivos.value = resposta?.total || 0;
   } catch (err) {
     erroBusca.value = extrairErro(
       err,
@@ -119,94 +119,73 @@ onMounted(() => {
         </p>
       </div>
       <span class="text-xs text-slate-400">
-        {{ totalAtivos.toLocaleString('pt-BR') }} ativos encontrados
+        {{ totalAtivos ? totalAtivos.toLocaleString('pt-BR') : 0 }} ativos encontrados
       </span>
     </div>
 
     <!-- Abas rápidas de filtro por tipo (dispara nova consulta imediatamente) -->
     <div class="flex flex-wrap gap-2 mb-4">
-      <button
-        v-for="opcao in TIPOS_OPCOES"
-        :key="opcao.valor"
-        type="button"
-        @click="selecionarTipo(opcao.valor)"
-        class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer border"
-        :class="
-          tipo === opcao.valor
+      <button v-for="opcao in TIPOS_OPCOES" :key="opcao.valor" type="button" @click="selecionarTipo(opcao.valor)"
+        class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer border" :class="tipo === opcao.valor
             ? 'bg-emerald-500 text-slate-950 border-emerald-400'
             : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-emerald-500/50'
-        "
-      >
+          ">
         {{ opcao.label }}
       </button>
     </div>
 
     <!-- Formulário de busca por texto -->
     <form @submit.prevent="pesquisar" class="flex flex-col sm:flex-row gap-3 mb-5">
-      <input
-        v-model="busca"
-        type="text"
-        placeholder="Filtrar por ticker ou nome (ex.: WEGE3, HGLG11, KNCA11)..."
-        class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-lg px-4 py-2.5 text-slate-100 placeholder-slate-500"
-      />
+      <input v-model="busca" type="text" placeholder="Filtrar por ticker ou nome (ex.: WEGE3, HGLG11, KNCA11)..."
+        class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-lg px-4 py-2.5 text-slate-100 placeholder-slate-500" />
 
-      <button
-        type="submit"
-        :disabled="buscando"
-        class="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold px-5 py-2.5 rounded-lg transition cursor-pointer"
-      >
+      <button type="submit" :disabled="buscando"
+        class="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold px-5 py-2.5 rounded-lg transition cursor-pointer">
         {{ buscando ? 'Carregando...' : 'Buscar' }}
       </button>
     </form>
 
     <!-- Erro da busca -->
-    <div
-      v-if="erroBusca"
-      class="mb-4 p-3 bg-red-950/60 border border-red-700 text-red-200 rounded-lg text-sm"
-    >
+    <div v-if="erroBusca" class="mb-4 p-3 bg-red-950/60 border border-red-700 text-red-200 rounded-lg text-sm">
       {{ erroBusca }}
     </div>
 
-    <!-- Card da cotação detalhada selecionada (Yahoo Finance) -->
+    <!-- Card da cotação detalhada selecionada -->
     <div v-if="carregandoCotacao" class="mb-5 text-sm text-slate-400 animate-pulse">
       Consultando cotação em tempo real...
     </div>
 
-    <div
-      v-else-if="erroCotacao"
-      class="mb-5 p-3 bg-red-950/60 border border-red-700 text-red-200 rounded-lg text-sm"
-    >
+    <div v-else-if="erroCotacao" class="mb-5 p-3 bg-red-950/60 border border-red-700 text-red-200 rounded-lg text-sm">
       {{ erroCotacao }}
     </div>
 
-    <div
-      v-else-if="cotacao"
-      class="mb-6 bg-slate-950 border border-emerald-500/40 rounded-xl p-5"
-    >
-      <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+    <div v-else-if="cotacao" class="mb-6 bg-slate-950 border border-emerald-500/40 rounded-xl p-5">
+      <div class="flex flex-wrap justify-between md:justify-start items-start gap-4 mb-4">
         <div>
-          <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">
-            Cotação Detalhada
-          </span>
+          <img v-if="cotacao.logo" :src="cotacao.logo" :alt="cotacao.ticker" class="w-16 h-16 rounded-lg mb-2" />
           <h3 class="text-2xl font-bold text-white">{{ cotacao.ticker }}</h3>
           <p class="text-sm text-slate-400">{{ cotacao.nome || 'Sem nome' }}</p>
+        </div>
+
+
+        <div class="w-full md:w-auto flex justify-start md:justify-center order-3 md:order-2">
+          <button class="rounded-lg bg-emerald-500 hover:bg-emerald-600 transition px-4 py-3 text-white font-medium">
+            Dividendos
+          </button>
         </div>
 
         <div class="text-right">
           <div class="text-2xl font-bold text-slate-100">
             {{ formatarMoeda(cotacao.preco, cotacao.moeda) }}
           </div>
-          <div
-            v-if="cotacao.variacao_percentual != null"
-            class="text-sm font-semibold"
-            :class="cotacao.variacao_percentual >= 0 ? 'text-emerald-400' : 'text-red-400'"
-          >
+          <div v-if="cotacao.variacao_percentual != null" class="text-sm font-semibold"
+            :class="cotacao.variacao_percentual >= 0 ? 'text-emerald-500' : 'text-red-800'">
             {{ cotacao.variacao_percentual >= 0 ? '+' : '' }}{{ cotacao.variacao_percentual }}%
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800 text-sm">
+      <div class="flex grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800 text-sm">
         <div>
           <span class="text-xs text-slate-400 block">Fech. Anterior</span>
           <span class="font-medium text-slate-200">
@@ -240,26 +219,17 @@ onMounted(() => {
     </div>
 
     <!-- Grade de ativos -->
-    <template v-else-if="resultados.length > 0">
-      <div
-        class="transition-opacity duration-200"
-        :class="{ 'opacity-40 pointer-events-none': buscando }"
-      >
+    <template v-else-if="resultados && resultados.length > 0">
+      <div class="transition-opacity duration-200" :class="{ 'opacity-40 pointer-events-none': buscando }">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
-          <button
-            v-for="ativo in resultados"
-            :key="ativo.ticker"
-            type="button"
-            @click="verCotacao(ativo.ticker)"
-            class="text-left bg-slate-950 border border-slate-800 hover:border-emerald-500/60 rounded-lg p-3.5 transition cursor-pointer"
-          >
+          <button v-for="ativo in resultados" :key="ativo.ticker" type="button" @click="verCotacao(ativo.ticker)"
+            class="text-left bg-slate-950 border border-slate-800 hover:border-emerald-500/60 rounded-lg p-3.5 transition cursor-pointer">
             <div class="flex items-center justify-between gap-2 mb-1">
               <div class="flex items-center gap-2 min-w-0">
+                <img v-if="ativo.logo" :src="ativo.logo" class="w-8 h-8 rounded-lg shrink-0" />
                 <span class="font-bold text-white">{{ ativo.ticker }}</span>
-                <span
-                  v-if="ativo.tipo"
-                  class="text-[11px] uppercase font-medium px-2 py-0.5 rounded bg-emerald-950 text-emerald-400"
-                >
+                <span v-if="ativo.tipo"
+                  class="text-[11px] uppercase font-medium px-2 py-0.5 rounded bg-emerald-950 text-emerald-400">
                   {{ ativo.tipo }}
                 </span>
               </div>
@@ -272,11 +242,8 @@ onMounted(() => {
               <p class="text-xs text-slate-400 truncate">
                 {{ ativo.nome || ativo.symbol }}
               </p>
-              <span
-                v-if="ativo.variacao_percentual != null"
-                class="text-xs font-medium shrink-0"
-                :class="ativo.variacao_percentual >= 0 ? 'text-emerald-400' : 'text-red-400'"
-              >
+              <span v-if="ativo.variacao_percentual != null" class="text-xs font-medium shrink-0"
+                :class="ativo.variacao_percentual >= 0 ? 'text-emerald-500' : 'text-red-800'">
                 {{ ativo.variacao_percentual >= 0 ? '+' : '' }}{{ ativo.variacao_percentual }}%
               </span>
             </div>
@@ -285,12 +252,8 @@ onMounted(() => {
 
         <!-- Paginação -->
         <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-sm">
-          <button
-            type="button"
-            :disabled="paginaAtual <= 1"
-            @click="mudarPagina(paginaAtual - 1)"
-            class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
-          >
+          <button type="button" :disabled="paginaAtual <= 1" @click="mudarPagina(paginaAtual - 1)"
+            class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">
             Anterior
           </button>
 
@@ -299,12 +262,8 @@ onMounted(() => {
             <strong class="text-slate-200">{{ totalPaginas }}</strong>
           </span>
 
-          <button
-            type="button"
-            :disabled="paginaAtual >= totalPaginas"
-            @click="mudarPagina(paginaAtual + 1)"
-            class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
-          >
+          <button type="button" :disabled="paginaAtual >= totalPaginas" @click="mudarPagina(paginaAtual + 1)"
+            class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">
             Próxima
           </button>
         </div>

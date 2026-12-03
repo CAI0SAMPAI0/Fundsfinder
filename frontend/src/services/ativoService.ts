@@ -8,7 +8,7 @@ export const ativoService = {
     page = 1,
     pageSize = 10,
   ): Promise<AtivosPaginados> {
-    const response = await api.get<AtivosPaginados>('/ativos/', {
+    const response = await api.get<AtivosPaginados>('ativos/', {
       params: {
         q: query?.trim() || undefined,
         tipo: tipo || undefined,
@@ -21,7 +21,7 @@ export const ativoService = {
 
   async buscarCotacao(ticker: string): Promise<Cotacao> {
     const response = await api.get<Cotacao>(
-      `/cotacao/${encodeURIComponent(ticker)}/`,
+      `cotacao/${encodeURIComponent(ticker)}/`,
     );
     return response.data;
   },

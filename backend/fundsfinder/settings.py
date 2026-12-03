@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
+
 import os
 from dotenv import load_dotenv
 from pathlib import Path
@@ -27,7 +28,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS").split(",")
+ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
 
 
 # Application definition
@@ -58,11 +59,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-raw_origins = (
-    os.getenv("CORS_ALLOWED_ORIGINS")
-    or os.getenv("CORS_ALLOWED_HOSTS")
-    or ""
-)
+raw_origins = os.getenv("CORS_ALLOWED_ORIGINS") or os.getenv("CORS_ALLOWED_HOSTS") or ""
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip().strip('"').strip("'").rstrip("/")
@@ -72,7 +69,7 @@ CORS_ALLOWED_ORIGINS = [
 
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    'COERCE_DECIMAL_TO_STRING': False,
+    "COERCE_DECIMAL_TO_STRING": False,
     "PAGE_SIZE": 10,
 }
 
@@ -112,9 +109,9 @@ DATABASES = {
 
 # Configurações obrigatórias para o Neon funcionar perfeitamente sem quedas:
 DATABASES["default"]["ENGINE"] = "django.db.backends.postgresql"
-DATABASES["default"][
-    "CONN_HEALTH_CHECKS"
-] = True  # Verifica se o banco "acordou" antes de enviar a query
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = (
+    True  # Verifica se o banco "acordou" antes de enviar a query
+)
 
 # Garante que o modo SSL obrigatório do Neon seja respeitado pelo driver
 if "OPTIONS" not in DATABASES["default"]:
@@ -169,3 +166,5 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+TIME_ZONE = "America/Sao_Paulo"

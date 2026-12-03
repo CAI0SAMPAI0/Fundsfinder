@@ -4,9 +4,7 @@ from .views import BuscarAtivosView, CotacaoView
 
 app_name = "api"
 
-router = DefaultRouter(
-    trailing_slash=False
-)
+router = DefaultRouter(trailing_slash=False)
 
 urlpatterns = [
     path("ativos/", BuscarAtivosView.as_view(), name="buscar_ativos"),

@@ -2,6 +2,8 @@ import math
 import os
 import re
 import unicodedata
+from typing import ClassVar
+
 import requests
 from django.core.cache import cache
 from dotenv import load_dotenv
@@ -11,7 +13,9 @@ load_dotenv()
 
 def _sem_acento(texto: str) -> str:
     normalizado = unicodedata.normalize("NFKD", texto)
-    return "".join(c for c in normalizado if not unicodedata.combining(c)).strip().lower()
+    return (
+        "".join(c for c in normalizado if not unicodedata.combining(c)).strip().lower()
+    )
 
 
 class CatalogoB3Service:
@@ -21,11 +25,13 @@ class CatalogoB3Service:
     """
 
     LIST_URL = "https://brapi.dev/api/quote/list"
-    HEADERS = {"User-Agent": "Mozilla/5.0"}
+    HEADERS: ClassVar[dict[str, str]] = {"User-Agent": "Mozilla/5.0"}
     CACHE_KEY = "catalogo_b3_ativos_v1"
+    CACHE_KEY_LOGOS = "catalogo_b3_logos_v1"
     CACHE_TIMEOUT = 60 * 30  # 30 minutos
+    LOGO_URL = "https://brapi.dev/icons/{ticker}.svg"
 
-    MAPA_SUBTIPO = {
+    MAPA_SUBTIPO: ClassVar[dict[str, str]] = {
         "stock": "acao",
         "unit": "acao",
         "fii": "fii",
@@ -56,6 +62,10 @@ class CatalogoB3Service:
                 return "fii"
             return "etf"
         return None
+
+    @classmethod
+    def _logo(cls, item: dict, ticker: str) -> str:
+        return item.get("logo") or cls.LOGO_URL.format(ticker=ticker)
 
     def obter_todos(self) -> list[dict]:
         em_cache = cache.get(self.CACHE_KEY)
@@ -94,20 +104,45 @@ class CatalogoB3Service:
 
             vistos.add(ticker)
             variacao = item.get("change")
-            ativos.append({
-                "ticker": ticker,
-                "symbol": f"{ticker}.SA",
-                "nome": item.get("name") or ticker,
-                "tipo": categoria,
-                "preco": item.get("close"),
-                "variacao_percentual": round(variacao, 2) if variacao is not None else None,
-                "setor": item.get("subsector") or item.get("sector"),
-                "logo": item.get("logo"),
-            })
+            ativos.append(
+                {
+                    "ticker": ticker,
+                    "symbol": f"{ticker}.SA",
+                    "nome": item.get("name") or ticker,
+                    "tipo": categoria,
+                    "preco": item.get("close"),
+                    "variacao_percentual": round(variacao, 2)
+                    if variacao is not None
+                    else None,
+                    "setor": item.get("subsector") or item.get("sector"),
+                    "logo": self._logo(item, ticker),
+                }
+            )
 
         if ativos:
             cache.set(self.CACHE_KEY, ativos, timeout=self.CACHE_TIMEOUT)
+            cache.set(
+                self.CACHE_KEY_LOGOS,
+                {a["ticker"]: a["logo"] for a in ativos},
+                timeout=self.CACHE_TIMEOUT,
+            )
         return ativos
+
+    @classmethod
+    def logo_por_ticker(cls) -> dict[str, str]:
+        em_cache = cache.get(cls.CACHE_KEY_LOGOS)
+        if em_cache is not None:
+            return em_cache
+
+        mapa = {a["ticker"]: a["logo"] for a in cls().obter_todos() if a.get("logo")}
+        if mapa:
+            cache.set(cls.CACHE_KEY_LOGOS, mapa, timeout=cls.CACHE_TIMEOUT)
+        return mapa
+
+    @classmethod
+    def logo_do_ticker(cls, ticker: str) -> str:
+        ticker = ticker.strip().upper()
+        return cls.logo_por_ticker().get(ticker) or cls.LOGO_URL.format(ticker=ticker)
 
     def listar_e_filtrar(
         self,
@@ -155,9 +190,9 @@ class YahooFinanceService:
         "URL_COTACAO", "https://query1.finance.yahoo.com/v8/finance/chart"
     )
     SEARCH_URL = "https://query1.finance.yahoo.com/v1/finance/search"
-    HEADERS = {"User-Agent": "Mozilla/5.0"}
+    HEADERS: ClassVar[dict[str, str]] = {"User-Agent": "Mozilla/5.0"}
 
-    REGRAS_NOMES = {
+    REGRAS_NOMES: ClassVar[dict[str, tuple[str, ...]]] = {
         "fiagro": ("FIAGRO", "AGROINDUSTRIAL", "CADEIAS PRODUTIVAS AGROINDUSTRIAIS"),
         "fi-infra": ("FI-INFRA", "INFRAESTRUTURA", "DEBENTURES INCENTIVADAS"),
         "fii": (
@@ -260,12 +295,14 @@ class YahooFinanceService:
             ):
                 continue
 
-            ativos.append({
-                "ticker": ticker,
-                "symbol": symbol,
-                "nome": item.get("longname") or item.get("shortname"),
-                "tipo": categoria,
-            })
+            ativos.append(
+                {
+                    "ticker": ticker,
+                    "symbol": symbol,
+                    "nome": item.get("longname") or item.get("shortname"),
+                    "tipo": categoria,
+                }
+            )
 
         cache.set(chave_cache, ativos, timeout=60 * 10)
         return ativos
